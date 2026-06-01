@@ -86,17 +86,7 @@ impl Game {
         let width: usize = rows[0].len();
         let mut game: Self = Self::new(width, height);
 
-        for (y, row) in rows.iter().enumerate() {
-            assert_eq!(row.len(), width);
-            for (x, ch) in row.chars().enumerate() {
-                match ch {
-                    LIVE_REPR => game.set(x as isize, y as isize),
-                    DEAD_REPR => (),
-                    _ => panic!("Invalid character: {}", ch),
-                }
-            }
-        }
-
+        game.place_actor((0, 0), rows);
         game
     }
 
@@ -113,6 +103,21 @@ impl Game {
         }
 
         game
+    }
+
+    pub fn place_actor(&mut self, loc: (isize, isize), rows: &[&str]) {
+        for (y, row) in rows.iter().enumerate() {
+            let y: isize = y as isize;
+            for (x, ch) in row.chars().enumerate() {
+                let x: isize = x as isize;
+                // self.set_value(x+loc.0, y+loc.1, if ch == LIVE_REPR { true } else { false });
+                match ch {
+                    LIVE_REPR => self.set(x+loc.0, y+loc.1),
+                    DEAD_REPR => self.unset(x+loc.0, y+loc.1),
+                    _ => panic!("Invalid character: {}", ch),
+                }
+            }
+        }
     }
 
     fn get_index(&self, x: isize, y: isize) -> usize {
@@ -200,25 +205,21 @@ impl Game {
         // print!("\x1b[?251");  // hide cursor
         println!("\x1bc{}", self);
         for _ in 0..steps {
+            let next: Game = self.get_next_board();
             match renderer {
-                Renderer::Full => {
-                    full_render(self.clone());
-                    self.step();
-                },
-                Renderer::Dirty => {
-                    let next: Game = self.get_next_board();
-                    dirty_render(self, &next);
-                    *self = next;
-                },
-                std::thread::sleep(std::time::Duration::from_millis(step_sleep));
+                Renderer::Full => full_render(&next),
+                Renderer::Dirty => dirty_render(self, &next),
+                _ => panic!("Invalid renderer selected"),
             }
+            *self = next;
+            std::thread::sleep(std::time::Duration::from_millis(step_sleep));
         }
     }
 }
 
 
 
-pub fn full_render(board: Game) {
+pub fn full_render(board: &Game) {
     print!("\x1bc");
     for (it, cell) in board.cells.iter().enumerate() {
         if it % board.width == 0 && it != 0 {
