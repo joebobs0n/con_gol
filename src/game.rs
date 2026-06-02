@@ -1,5 +1,6 @@
 use std::fmt::{Display, Formatter, Result};
 use std::ops::{Index, BitXor};
+use std::io::Write;
 use rand::Rng;
 
 
@@ -202,9 +203,16 @@ impl Game {
     }
 
     pub fn start(&mut self, step_sleep: u64, renderer: Renderer, steps: isize) {
-        // print!("\x1b[?251");  // hide cursor
-        println!("\x1bc{}", self);
-        for _ in 0..steps {
+        print!("\x1b[?25l");  // hide cursor
+        println!("\x1b[2J\x1b[H{}", self);
+
+        let mut i: isize = 0;
+        loop {
+            if i == steps {
+                break;
+            }
+            i += 1;
+
             let next: Game = self.get_next_board();
             match renderer {
                 Renderer::Full => full_render(&next),
@@ -220,7 +228,7 @@ impl Game {
 
 
 pub fn full_render(board: &Game) {
-    print!("\x1bc");
+    print!("\x1b[2J\x1b[H");
     for (it, cell) in board.cells.iter().enumerate() {
         if it % board.width == 0 && it != 0 {
             println!();
@@ -238,4 +246,5 @@ pub fn dirty_render(prev: &Game, next: &Game) {
             print!("\x1b[{};{}H{}", y+1, x+1, if next[(x, y)] { LIVE_CHAR } else { DEAD_CHAR });
         }
     }
+    std::io::stdout().flush().unwrap();
 }
